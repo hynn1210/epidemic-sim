@@ -32,7 +32,7 @@ from src.tracing import quarantine_step   # [B]가 만든 격리 기능
 
 
 # ------------------------------------------------------------
-# [A] 반복문 뼈대 — 첫날 B와 함께 만드는 최소 버전
+# [A] 반복문 뼈대
 # ------------------------------------------------------------
 def simulate(graph, beta, recovery_days, fatality, initial_infected,
              quarantine=False, trace_depth=1, confirm_delay=3, seed=None):
@@ -47,15 +47,42 @@ def simulate(graph, beta, recovery_days, fatality, initial_infected,
       "sources": [...],                                            # 최초 감염자 목록
     }
     """
-    # TODO [A] rng = random.Random(seed) 만들기
-    # TODO [A] 모두 S로 시작, 초기 감염자를 rng로 무작위로 골라 I로 (sources에 저장)
-    # TODO [A] counts, history 빈 값으로 준비하고 0일째 기록
-    # TODO [A] I가 0명이 될 때까지 하루씩 반복
-    #          spread_step → progress_step → (quarantine이면) quarantine_step → record_day
-    #          quarantine_step은 tracing.py(B)의 함수를 그대로 호출:
-    #          quarantine_step(graph, states, infected_day, day, confirm_delay, trace_depth)
-    # TODO [A] 반환 딕셔너리 만들어 돌려주기
-    pass
+    rng = random.Random(seed)       # 주사위는 여기서 한 번만 만든다
+
+    states = {}
+    for person in graph.nodes:
+        states[person] = S          # 처음엔 모두 S
+    infected_day = {}
+    infected_by = {}
+
+    sources = rng.sample(list(graph.nodes), initial_infected)
+    for person in sources:
+        states[person] = I
+        infected_day[person] = 0     # 0일째 감염
+        infected_by[person] = None   # 최초 감염자는 감염시킨 사람이 없음
+
+    counts = {}
+    for state in STATES:
+        counts[state] = []           # {S: [], I: [], R: [], D: [], Q: []} 형태
+    history = []
+
+    day = 0
+    record_day(states, counts, history)       # 0일째 기록
+
+    while counts[I][-1] > 0 and day < 1000:
+        day += 1
+        spread_step(graph, states, infected_day, infected_by, day, beta, rng)
+        progress_step(states, infected_day, day, recovery_days, fatality, rng)
+        if quarantine:
+            quarantine_step(graph, states, infected_day, day, confirm_delay, trace_depth)
+        record_day(states, counts, history)   # 오늘 기록
+
+    return {
+    "counts": counts,
+    "history": history,
+    "infected_by": infected_by,
+    "sources": sources,
+}
 
 
 # ------------------------------------------------------------
@@ -63,9 +90,14 @@ def simulate(graph, beta, recovery_days, fatality, initial_infected,
 # ------------------------------------------------------------
 def record_day(states, counts, history):
     """오늘의 상태별 인원 수를 counts에, 모든 사람 상태의 복사본을 history에 추가한다."""
-    # TODO [A] STATES를 돌며 상태별 인원 세서 counts에 추가
-    # TODO [A] states를 "복사해서" history에 추가 (복사하지 않으면 모든 날이 같은 값이 됨)
-    pass
+    for state in STATES:                        # S, I, R, D, Q 차례로
+        n = 0
+        for person in states:
+            if states[person] == state:
+                n += 1
+        counts[state].append(n)                 # 그 상태 리스트 끝에 오늘 인원 추가
+
+    history.append(states.copy())
 
 
 # ------------------------------------------------------------
@@ -76,12 +108,26 @@ def spread_step(graph, states, infected_day, infected_by, day, beta, rng):
     오늘의 감염자(I)에서 이웃을 살펴 S인 사람을 beta 확률로 I로 바꾼다.
     반환: 오늘 새로 감염된 사람 목록
     """
-    # TODO [A] 오늘의 감염자를 deque에 넣고 하나씩 꺼내며 이웃 확인
-    # TODO [A] 이웃이 S이면 rng.random() < beta 로 감염 판정
-    #          → 성공하면 states를 I로, infected_day·infected_by 기록
-    # TODO [A] Q인 사람은 감염시키지도, 감염되지도 않으므로 건너뛰기
-    # TODO [A] 오늘 새로 감염된 사람은 내일부터 전파하게 하기 (같은 날 연쇄 감염 방지)
-    pass
+    new_infected = []
+    # 1. 오늘 아침 기준 감염자만 큐에 넣기 (Q는 states가 Q라서 자동으로 빠짐)
+    queue = deque()
+    for person in graph.nodes:
+        if states[person] == I:
+            queue.append(person)
+
+    # 2. 하나씩 꺼내 이웃 확인
+    while queue:
+        person = queue.popleft()
+        for nb in graph.neighbors(person):
+            if states[nb] == S:              # S만 감염 가능 (I, R, D, Q는 건너뜀)
+                if rng.random() < beta:
+                    states[nb] = I
+                    infected_day[nb] = day
+                    infected_by[nb] = person
+
+                    new_infected.append(nb) # 큐에 넣으면 큰일남(하루 동안 연쇄 감영)
+
+    return new_infected
 
 
 # ------------------------------------------------------------
@@ -89,7 +135,10 @@ def spread_step(graph, states, infected_day, infected_by, day, beta, rng):
 # ------------------------------------------------------------
 def progress_step(states, infected_day, day, recovery_days, fatality, rng):
     """감염 후 recovery_days가 지난 I를 fatality 확률로 D, 아니면 R로 바꾼다."""
-    # TODO [A] I인 사람 중 (day - infected_day[사람]) >= recovery_days 인 사람 찾기
-    #          (Q인 사람은 끝까지 Q이므로 여기서 건드리지 않는다)
-    # TODO [A] rng.random() < fatality 이면 D, 아니면 R
-    pass
+    for person in states:                      # 모든 사람을 한 명씩
+        if states[person] == I:                # 감염자만 (Q, S, R, D는 건너뜀)
+            if day - infected_day[person] >= recovery_days:   # 회복 기간이 다 찼으면
+                if rng.random() < fatality:
+                    states[person] = D
+                else:
+                    states[person] = R

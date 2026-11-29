@@ -24,7 +24,8 @@ def make_random_network(population, avg_degree, seed=None):
     """
     # TODO [A] nx.erdos_renyi_graph 사용
     # TODO [A] 평균 친구 수가 나오도록 연결 확률 = avg_degree / (population - 1)
-    pass
+    p = avg_degree / (population - 1)
+    return nx.erdos_renyi_graph(n=population, p=p, seed=seed)
 
 
 # ------------------------------------------------------------
@@ -37,11 +38,28 @@ def add_superspreaders(graph, n_superspreaders, friends, seed=None):
     반환: 슈퍼전파자로 뽑힌 사람 목록 (그림에서 표시하거나 확인할 때 사용)
     """
     # TODO [A] rng = random.Random(seed) 로 난수 생성기 만들기 (seed 고정 → 같은 사람이 뽑힘)
+    rng = random.Random(seed)
     # TODO [A] 슈퍼전파자를 n_superspreaders 명 무작위로 고르기
+    people = list(graph.nodes)
+    superspreaders = rng.sample(people, n_superspreaders)
     # TODO [A] 각 슈퍼전파자마다, 아직 친구가 아닌 사람을 골라 graph.add_edge()로 연결
     #          → 친구 수(graph.degree)가 friends 가 될 때까지
+    for person in superspreaders:
+        now = graph.degree(person)      # 지금 친구 수
+        need = friends - now           # 더 필요한 친구 수
+        
+        candidates = []
+        for other in people:
+            if other != person and not graph.has_edge(person, other):
+                candidates.append(other)
+
+        need = min(need, len(candidates))   # 후보보다 많이 뽑을 수 없게 최소조건
+        if need > 0:
+            for other in rng.sample(candidates, need):
+                graph.add_edge(person, other)
+    return superspreaders
     # 참고: 슈퍼전파자를 넣으면 전체 평균 친구 수가 조금 늘어난다 (보고서에 한 줄 적기)
-    pass
+
 
 
 # ------------------------------------------------------------
@@ -55,13 +73,6 @@ def make_network(population, n_superspreaders, seed=None):
     반환: networkx 그래프
     """
     # TODO [A] make_random_network() → add_superspreaders()
-    pass
-
-
-# ------------------------------------------------------------
-# [A, 선택] 완전 혼합 네트워크 — 이론 비교를 할 때만 필요
-# ------------------------------------------------------------
-def make_complete_network(population):
-    """모두가 서로 연결된 네트워크를 만든다."""
-    # TODO [A, 선택] nx.complete_graph 사용
-    pass
+    graph = make_random_network(population, AVG_DEGREE, seed)
+    add_superspreaders(graph, n_superspreaders, SUPERSPREADER_FRIENDS, seed)
+    return graph
