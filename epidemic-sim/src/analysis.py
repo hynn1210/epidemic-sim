@@ -25,10 +25,9 @@ def summarize(counts, population, beds=None):
     """
     # TODO [B] 정점: counts[I]에서 최댓값과 그 날짜
     # TODO [B] 누적 감염률: 마지막 날의 (R + D) / population
-    #          ※ 격리는 끝까지 Q라서, 감염된 채 격리된 사람은 R/D가 되지 않는다.
-    #            이 사람들을 감염자로 셀지 함께 정하기
-    #            (참고: simulate() 결과의 infected_by에는 감염된 적 있는 모든 사람이 들어 있어서
-    #             len(infected_by)가 "격리된 감염자까지 포함한 총 감염자 수"가 된다)
+    #          ※ 감염된 채 격리된 사람(Q)도 회복 기간이 지나면 R/D가 되므로, 마지막 날의 R + D가
+    #            곧 "감염된 적 있는 모든 사람"이다. (격리를 켜도 끄도 같은 기준으로 비교 가능)
+    #            (참고: simulate() 결과의 len(infected_by)도 같은 값이 된다)
     # TODO [B] 병상 초과: peak_infected > beds
     pass
 

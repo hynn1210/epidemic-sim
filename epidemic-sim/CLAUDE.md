@@ -42,9 +42,11 @@
 - S → I: 감염자(I)의 이웃이 S이면 전염률 `beta` 확률로 감염.
 - I → R / D: 감염 후 `recovery_days`가 지나면 치사율 `fatality` 확률로 D, 아니면 R.
 - 확진 → Q: 감염 후 `confirm_delay`일이 지나면 확진, 확진자 기준 추적 BFS로 접촉자를 Q로 전환. Q는 감염시키지도, 감염되지도 않음(확산 BFS에서 건너뜀).
-- **격리는 끝까지 유지**: 한번 Q가 되면 시뮬레이션이 끝날 때까지 Q. 회복·사망도 진행하지 않는다("확산에서 빠진 사람").
+- **격리는 전파만 막는다**: 격리 해제는 없다. 단, 감염된 채 격리된 Q(`infected_day`에 있는 Q)는 병이 계속 진행되어 감염 후 `recovery_days`가 지나면 I와 똑같이 R 또는 D가 된다(`progress_step`). 감염되지 않은 채 격리된 Q(S 출신)는 끝까지 Q.
+  - 이유: Q를 회복·사망하지 않게 하면, 확진(3일)이 회복(7일)보다 빨라 격리를 켤 때 R/D가 거의 생기지 않아 정책 비교가 무의미해진다.
+  - 확진자 본인도 Q로 보내는 것을 추천(B가 `quarantine_step`에서 처리).
 - 재감염 없음: S만 감염된다. I, R(면역), D, Q는 다시 감염되지 않는다.
-- 종료: 감염자(I)가 0명이 되면 유행 종료로 판단.
+- 종료: 감염자(I)가 0명이고, 아직 회복·사망하지 않은 감염된 Q도 없으면 유행 종료로 판단.
 
 ### 프로그램 차원의 판단 (계획서의 "판단" 항목)
 - 개인 단위: 감염 여부, 회복/사망 여부, 격리 대상 여부.
@@ -198,7 +200,7 @@ epidemic-sim/
 
 ### 주요 함수 (파일별)
 - `network.py` [A]: `make_random_network`, `add_superspreaders`, `make_network(population, n_superspreaders, seed)`, (선택) `make_complete_network`
-- `simulation.py` [A]: `simulate`, `record_day`, `spread_step`, `progress_step`
+- `simulation.py` [A]: `simulate`, `record_day`, `spread_step`, `progress_step`, `is_infected_q`, `has_infected_q`(감염된 Q 확인)
 - `tracing.py` [B]: `trace_contacts`, `quarantine_step`, (선택) `infection_generations`
 - `monte_carlo.py` [B]: `run_monte_carlo(graph, params, n_runs, seed)` → `{"mean","min","max","runs"}`, `align_lengths`, `compare_conditions(graph, base_params, conditions, n_runs, seed)`
 - `analysis.py` [B]: `summarize(counts, population, beds)` → `{"peak_day","peak_infected","attack_rate","deaths","duration","overload"}`, `overload_days`, `compare_summary`
@@ -222,11 +224,11 @@ def simulate(graph, beta, recovery_days, fatality, initial_infected,
     """
     매일 반복:
         spread_step(...)        # [A] 확산 BFS (S→I)
-        progress_step(...)      # [A] I→R/D
+        progress_step(...)      # [A] I(+감염된 Q)→R/D
         if quarantine:
             quarantine_step(...)    # [B] tracing.py의 함수를 호출: 확진 판단 + 추적 BFS + Q 전환
         record_day(...)         # [A] 하루 기록
-    I가 0명이 되면 종료.
+    I가 0명이고 감염된 Q도 없으면 종료.
 
     반환값:
     {
@@ -279,7 +281,7 @@ def simulate(graph, beta, recovery_days, fatality, initial_infected,
 - [ ] `network.py`: 무작위형(`erdos_renyi_graph`) + 슈퍼전파자 추가(`add_superspreaders`)
 - [ ] `simulation.py`: 최소 버전 확장 — `simulate()` 종료 조건, `record_day()`, `quarantine_step()` 호출 연결
 - [ ] `simulation.py`: `spread_step()` 확산 BFS, Q 노드 건너뛰기
-- [ ] `simulation.py`: `progress_step()` — 회복 기간 경과 시 치사율로 R/D 결정
+- [ ] `simulation.py`: `progress_step()` — 회복 기간 경과 시 치사율로 R/D 결정 (감염된 Q 포함)
 - [ ] 임계값 실험
 - [ ] `plot_curves.py`: S·I·R·D(·Q) 곡선, 몬테카를로 범위 음영
 - [ ] (선택) `plot_curves.py`: `plot_counts_until()` — 재생 화면에서 노드 그림과 함께 움직이는 곡선

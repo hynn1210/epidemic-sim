@@ -46,8 +46,9 @@ def quarantine_step(graph, states, infected_day, day, confirm_delay, trace_depth
     # TODO [B] trace_contacts(graph, 확진자들, trace_depth) 호출
     # TODO [B] 찾은 사람 중 S 또는 I인 사람을 Q로 전환 (R, D, 이미 Q인 사람은 그대로)
     #          접촉자는 실제 감염 여부를 따지지 않고 일단 격리한다
-    #          격리는 해제하지 않는다 (끝까지 Q)
-    # TODO [B] 확진자 본인도 Q로 바꿀지 첫날 함께 정하기
+    #          격리는 해제하지 않는다. (감염된 Q의 회복·사망은 simulation.py의 progress_step이 처리하므로
+    #          여기서는 신경 쓰지 않아도 된다)
+    # TODO [B] 확진자 본인도 Q로 바꾸기 (추천: 감염된 Q도 R/D가 되므로 문제없고, 확진 뒤 전파를 막을 수 있음)
     pass
 
 

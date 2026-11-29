@@ -15,7 +15,7 @@ from src.simulation import simulate
 
 
 # ------------------------------------------------------------
-# [B] 반복 실행
+# [A] 반복 실행
 # ------------------------------------------------------------
 def run_monte_carlo(graph, params, n_runs, seed=None):
     """

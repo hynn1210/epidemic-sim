@@ -18,9 +18,11 @@
 #
 # 확정 규칙
 #   - S인 사람만 감염된다. I(이미 감염), R(면역), D, Q는 다시 감염되지 않는다.
-#   - 격리(Q)는 끝까지 유지한다. 한번 Q가 되면 시뮬레이션이 끝날 때까지 Q이고,
-#     감염시키지도, 감염되지도, 회복·사망하지도 않는다. ("확산에서 빠진 사람")
-#   - 감염자(I)가 0명이 되면 종료한다. (Q가 된 감염자는 I로 세지 않는다)
+#   - 격리(Q)는 "전파만 막는다". Q는 감염시키지도, 감염되지도 않는다. (확산 BFS에서 빠짐)
+#   - 감염된 채 격리된 Q(= infected_day에 있는 Q)는 병이 계속 진행되어,
+#     감염 후 recovery_days가 지나면 I와 똑같이 R 또는 D가 된다. (progress_step)
+#   - 감염되지 않은 채 격리된 Q(S 출신)는 해제 없이 끝까지 Q로 남는다.
+#   - I가 0명이고, 감염된 Q도 남아 있지 않으면 종료한다.
 #
 # 주의: BFS는 networkx 함수(bfs_tree 등)를 쓰지 말고 collections.deque 로 직접 구현한다.
 
@@ -69,7 +71,8 @@ def simulate(graph, beta, recovery_days, fatality, initial_infected,
     day = 0
     record_day(states, counts, history)       # 0일째 기록
 
-    while counts[I][-1] > 0 and day < 1000:
+    # I가 남아 있거나, 아직 회복 또는 사망하지 않은 감염된 Q가 남아 있으면 계속
+    while (counts[I][-1] > 0 or has_infected_q(states, infected_day)) and day < 1000:
         day += 1
         spread_step(graph, states, infected_day, infected_by, day, beta, rng)
         progress_step(states, infected_day, day, recovery_days, fatality, rng)
@@ -112,7 +115,7 @@ def spread_step(graph, states, infected_day, infected_by, day, beta, rng):
     # 1. 오늘 아침 기준 감염자만 큐에 넣기 (Q는 states가 Q라서 자동으로 빠짐)
     queue = deque()
     for person in graph.nodes:
-        if states[person] == I:
+        if states[person] == I:      # Q는 감염됐어도 퍼뜨리지 않으므로 넣지 않음
             queue.append(person)
 
     # 2. 하나씩 꺼내 이웃 확인
@@ -131,14 +134,33 @@ def spread_step(graph, states, infected_day, infected_by, day, beta, rng):
 
 
 # ------------------------------------------------------------
-# [A] 회복·사망: I → R / D
+# [A] 회복·사망: I(또는 감염된 Q) → R / D
 # ------------------------------------------------------------
 def progress_step(states, infected_day, day, recovery_days, fatality, rng):
-    """감염 후 recovery_days가 지난 I를 fatality 확률로 D, 아니면 R로 바꾼다."""
+    """
+    감염 후 recovery_days가 지난 I를 fatality 확률로 D, 아니면 R로 바꾼다.
+    감염된 채 격리된 Q도 똑같이 판정한다. (격리는 전파만 막고, 병은 계속 진행된다)
+    """
     for person in states:                      # 모든 사람을 한 명씩
-        if states[person] == I:                # 감염자만 (Q, S, R, D는 건너뜀)
+        if states[person] == I or is_infected_q(states, infected_day, person):   # I + 감염된 Q
             if day - infected_day[person] >= recovery_days:   # 회복 기간이 다 찼으면
                 if rng.random() < fatality:
                     states[person] = D
                 else:
                     states[person] = R
+
+
+# ------------------------------------------------------------
+# [A] 감염된 Q 확인 (progress_step, simulate 종료 조건에서 사용)
+# ------------------------------------------------------------
+def is_infected_q(states, infected_day, person):
+    """person이 '감염된 채 격리된 사람'이면 True. (감염된 적 있으면 infected_day에 있음)"""
+    return states[person] == Q and person in infected_day
+
+
+def has_infected_q(states, infected_day):
+    """아직 회복·사망하지 않은 감염된 Q가 한 명이라도 있으면 True."""
+    for person in states:
+        if is_infected_q(states, infected_day, person):
+            return True
+    return False
