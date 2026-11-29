@@ -10,7 +10,7 @@ import copy
 
 import numpy as np
 
-from src.config import STATES, SIM_KEYS
+from src.config import STATES, SIM_KEYS, I
 from src.simulation import simulate
 
 
@@ -28,10 +28,24 @@ def run_monte_carlo(graph, params, n_runs, seed=None):
       "runs": [simulate() 결과, ...],       # 각 실행 결과 (노드 그림용)
     }
     """
-    # TODO [B] params에서 SIM_KEYS만 골라 simulate()에 넘기기
-    # TODO [B] 실행마다 seed를 다르게 주기 (예: seed + 실행 번호) → 전체 결과는 재현 가능
-    # TODO [B] align_lengths()로 길이 맞춘 뒤 numpy로 평균·최소·최대 계산
-    pass
+    sim_params = {}
+    for key in SIM_KEYS:
+        sim_params[key] = params[key]
+
+    runs = []
+    for k in range(n_runs):
+        run_seed = None if seed is None else seed + k
+        runs.append(simulate(graph, **sim_params, seed=run_seed))
+
+    counts_list = align_lengths([r["counts"] for r in runs])
+    mean, mn, mx = {}, {}, {}
+    for s in STATES:
+        arr = np.array([c[s] for c in counts_list])   # 행 = 실행, 열 = 날짜
+        mean[s] = arr.mean(axis=0).tolist()
+        mn[s]   = arr.min(axis=0).tolist()
+        mx[s]   = arr.max(axis=0).tolist()
+
+    return {"mean": mean, "min": mn, "max": mx, "runs": runs}
 
 
 def align_lengths(counts_list):
@@ -40,8 +54,16 @@ def align_lengths(counts_list):
     짧은 결과는 마지막 값으로 채워 가장 긴 길이에 맞춘다.
     입력: [각 실행의 counts, ...]   반환: 길이가 맞춰진 같은 모양의 리스트
     """
-    # TODO [B]
-    pass
+    longest = max(len(c[I]) for c in counts_list)   # 가장 긴 날짜 수
+
+    result = []
+    for c in counts_list:
+        new_c = {}
+        for s in STATES:
+            short = longest - len(c[s])              # 모자란 날 수
+            new_c[s] = c[s] + [c[s][-1]] * short     # 마지막 값으로 채우기
+        result.append(new_c)
+    return result
 
 
 # ------------------------------------------------------------

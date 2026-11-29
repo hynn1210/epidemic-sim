@@ -49,7 +49,7 @@ def simulate(graph, beta, recovery_days, fatality, initial_infected,
       "sources": [...],                                            # 최초 감염자 목록
     }
     """
-    rng = random.Random(seed)       # 주사위는 여기서 한 번만 만든다
+    rng = random.Random(seed)
 
     states = {}
     for person in graph.nodes:
