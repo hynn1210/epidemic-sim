@@ -156,6 +156,10 @@ def main():
 
     # 4. 확산 과정 재생(B) — 몬테카를로 실행 중 첫 번째 결과 1개를 보여 준다
     st.subheader("확산 과정")
+    st.caption(
+        f"몬테카를로 {params['n_runs']}번 실행 중 1번째 결과입니다. "
+        "실행마다 끝나는 날이 달라서, 위쪽 그래프(가장 늦게 끝난 실행 기준)와 유행 기간이 다를 수 있습니다."
+    )
     draw_network_tab(graph, mc_result["runs"][0])
 
 
