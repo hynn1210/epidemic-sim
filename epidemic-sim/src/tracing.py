@@ -28,7 +28,7 @@ def trace_contacts(graph, confirmed_nodes, depth):
     # TODO [B] 확진자 본인 포함 여부는 아래 quarantine_step과 맞추기
     results=[]
     # for i in confirmed_nodes:
-    visited=confirmed_nodes.copy()
+    visited=set(confirmed_nodes)
     queue=deque([])
     for i in confirmed_nodes:
         queue.append((i,0))
@@ -39,9 +39,9 @@ def trace_contacts(graph, confirmed_nodes, depth):
                 continue
             not_visited_neighbors=[j for j in list(graph.neighbors(now[0])) if j not in visited]
             queue.extend((j,now[1]+1) for j in not_visited_neighbors)
-            visited.extend(j for j in not_visited_neighbors)
-    results.extend(visited)
-    results=set(results)
+            for j in not_visited_neighbors:
+                visited.add(j)
+    results=visited
     return results
     
 

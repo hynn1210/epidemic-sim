@@ -40,7 +40,7 @@ def summarize(counts, population, beds=None):
     #            (참고: simulate() 결과의 len(infected_by)도 같은 값이 된다)
     result["attack_rate"]=(counts[R][-1]+counts[D][-1])/population
     result["deaths"]=counts[D][-1]
-    result["duration"]=len(counts[I])
+    result["duration"]=len(counts[I])-1
     # TODO [B] 병상 초과: peak_infected > beds
     if beds==None:
         result["overload"]=None
