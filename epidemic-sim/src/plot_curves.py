@@ -71,5 +71,3 @@ def save_figure(fig, filename):
 
     os.makedirs(folder, exist_ok=True)               # 폴더가 없으면 만들기
     fig.savefig(os.path.join(folder, filename), dpi=150, bbox_inches="tight")
-
-

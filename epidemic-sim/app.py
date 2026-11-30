@@ -12,11 +12,10 @@ import streamlit as st
 
 from src.config import DEFAULT_PARAMS, PRESETS
 from src.network import make_network
-from src.monte_carlo import run_monte_carlo, compare_conditions
-from src.analysis import summarize, compare_summary
-from src.plot_curves import plot_sird, plot_compare, plot_counts_until
+from src.monte_carlo import run_monte_carlo
+from src.analysis import summarize
+from src.plot_curves import plot_sird, plot_counts_until
 from src.plot_network import compute_layout, draw_day
-from src.tracing import infection_generations
 
 
 # ------------------------------------------------------------
@@ -69,7 +68,6 @@ def draw_curves(mc_result, beds):
     fig = plot_sird(mc_result, beds=beds)
     st.pyplot(fig)
     plt.close(fig)
-    pass
 
 
 # ------------------------------------------------------------
@@ -77,9 +75,17 @@ def draw_curves(mc_result, beds):
 # ------------------------------------------------------------
 def draw_summary(summary):
     """summarize() 결과를 숫자 카드로 보여 주고, 병상 초과면 경고한다."""
-    # TODO [B] st.metric()으로 정점 시점, 최대 감염자, 사망자 수 등 표시
-    # TODO [B] summary["overload"]가 True면 st.warning()으로 의료 과부하 경고
-    pass
+    # 몬테카를로 평균값이라 소수가 나올 수 있으므로 보기 좋게 반올림한다
+    col1, col2, col3, col4, col5 = st.columns(5)
+    col1.metric("감염 정점", f"{summary['peak_day']}일차")
+    col2.metric("최대 감염자", f"{round(summary['peak_infected'])}명")
+    col3.metric("누적 감염률", f"{summary['attack_rate'] * 100:.1f}%")
+    col4.metric("사망자", f"{round(summary['deaths'])}명")
+    col5.metric("유행 기간", f"{summary['duration']}일")
+
+    # 감염자가 병상 수를 넘은 적이 있으면 경고
+    if summary["overload"]:
+        st.warning("의료 과부하! 감염자 수가 병상 수를 넘었습니다.")
 
 
 # ------------------------------------------------------------
@@ -92,33 +98,40 @@ def draw_network_tab(graph, result):
     날짜 슬라이더(멈춰 보기)와 재생 버튼(자동으로 퍼지는 모습)으로 확산 과정을 보여 준다.
     result: simulate() 결과 1개 (예: mc_result["runs"][0])
     """
-    # TODO [B] compute_layout()으로 위치 계산 (한 번만)
-    # TODO [B] 그림이 들어갈 빈자리 만들기: st.empty()
-    #
-    # --- 날짜 슬라이더 (멈춰 보기) ---
-    # TODO [B] st.slider로 날짜 선택 → draw_day(graph, pos, result["history"][날짜], result["sources"])
-    #          → 빈자리에 표시
-    #
-    # --- 재생 버튼 (자동 재생) ---
-    # TODO [B] st.button("재생")을 누르면 0일부터 마지막 날까지 반복:
-    #            draw_day()로 그 날 그림 → 빈자리에 덮어쓰기 → plt.close(fig) → time.sleep(0.3)
-    #
-    # --- (선택) 곡선도 같이 움직이기 ---
-    # TODO [B, 선택] 노드 그림 옆에 plot_counts_until(result["counts"], 날짜)로
-    #          그날까지의 곡선을 함께 표시 (st.columns로 두 칸 나누기)
-    #
-    # --- (선택) 감염 세대 ---
-    # TODO [B, 선택] infection_generations()로 "세대별 감염자 수"를 표나 숫자로 표시
-    pass
+    history = result["history"]
+    last_day = len(history) - 1
+
+    # 1. 노드 위치는 한 번만 계산해서 모든 날짜에 같이 쓴다 (노드가 움직이지 않게)
+    pos = compute_layout(graph)
+
+    # 2. 왼쪽은 노드 그림, 오른쪽은 그날까지의 곡선. 각각 빈자리를 만들어 둔다
+    left, right = st.columns([3, 2])
+    network_spot = left.empty()
+    curve_spot = right.empty()
+
+    def show(day):
+        """day일의 노드 그림과 곡선을 빈자리에 덮어 그린다."""
+        fig = draw_day(graph, pos, history[day], result["sources"], title=f"Day {day}")
+        network_spot.pyplot(fig)
+        plt.close(fig)
+
+        fig = plot_counts_until(result["counts"], day)
+        curve_spot.pyplot(fig)
+        plt.close(fig)
+
+    # 3. 날짜 슬라이더 (멈춰 보기) + 재생 버튼 (자동 재생)
+    day = st.slider("날짜", 0, last_day, 0)
+    play = st.button("재생")
+
+    if play:
+        # 0일부터 마지막 날까지 하루씩 다시 그린다
+        for d in range(last_day + 1):
+            show(d)
+            time.sleep(0.3)
+    else:
+        show(day)
 
 
-# ------------------------------------------------------------
-# [B] 격리 전후 비교 탭
-# ------------------------------------------------------------
-def draw_quarantine_compare(graph, params):
-    """격리 없음 / 1단계 / 2단계 결과를 나란히 비교한다."""
-    # TODO [B] compare_conditions() → plot_compare() + compare_summary() 표
-    pass
 
 
 # ------------------------------------------------------------
@@ -126,12 +139,24 @@ def draw_quarantine_compare(graph, params):
 # ------------------------------------------------------------
 def main():
     st.title("전염병 확산 시뮬레이터")
-    # TODO [공통] 아래 순서로 조립
-    #   1. params = draw_sidebar()
-    #   2. graph = make_network(...) → mc_result = run_monte_carlo(...)
-    #   3. draw_curves(), draw_summary(summarize(...))
-    #   4. st.tabs(["노드 확산", "격리 비교"]) → draw_network_tab(), draw_quarantine_compare()
-    pass
+
+    # 1. 사이드바에서 설정값 받기
+    params = draw_sidebar()
+    seed = int(params["seed"])
+
+    # 2. 네트워크 만들기 → 몬테카를로로 여러 번 실행
+    #    seed를 꼭 넘긴다: 안 넘기면 슬라이더를 움직일 때마다 결과가 제멋대로 바뀐다
+    graph = make_network(params["population"], params["n_superspreaders"], seed=seed)
+    mc_result = run_monte_carlo(graph, params, params["n_runs"], seed=seed)
+
+    # 3. 곡선(A) + 요약 수치(B)
+    draw_curves(mc_result, params["beds"])
+    summary = summarize(mc_result["mean"], params["population"], params["beds"])
+    draw_summary(summary)
+
+    # 4. 확산 과정 재생(B) — 몬테카를로 실행 중 첫 번째 결과 1개를 보여 준다
+    st.subheader("확산 과정")
+    draw_network_tab(graph, mc_result["runs"][0])
 
 
 main()

@@ -28,13 +28,11 @@ def add_superspreaders(graph, n_superspreaders, friends, seed=None):
     다른 사람들과 새로 연결해 준다. (graph를 직접 바꾼다)
     반환: 슈퍼전파자로 뽑힌 사람 목록 (그림에서 표시하거나 확인할 때 사용)
     """
-    # TODO [A] rng = random.Random(seed) 로 난수 생성기 만들기 (seed 고정 → 같은 사람이 뽑힘)
     rng = random.Random(seed)
-    # TODO [A] 슈퍼전파자를 n_superspreaders 명 무작위로 고르기
+
     people = list(graph.nodes)
     superspreaders = rng.sample(people, n_superspreaders)
-    # TODO [A] 각 슈퍼전파자마다, 아직 친구가 아닌 사람을 골라 graph.add_edge()로 연결
-    #          → 친구 수(graph.degree)가 friends 가 될 때까지
+
     for person in superspreaders:
         now = graph.degree(person)      # 지금 친구 수
         need = friends - now           # 더 필요한 친구 수

@@ -39,7 +39,7 @@ def summarize(counts, population, beds=None):
     result["deaths"]=counts[D][-1]
     result["duration"]=len(counts[I])-1
 
-    if beds==None:
+    if beds is None:
         result["overload"]=None
     else:    
         result["overload"]=result["peak_infected"] > beds

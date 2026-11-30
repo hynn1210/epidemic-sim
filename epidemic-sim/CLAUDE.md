@@ -81,6 +81,9 @@
    - 하게 되면 `scipy` 대신 **오일러 방법(하루씩 더해 가는 `for` 반복문)**으로 단순하게 구현.
    - 시뮬레이션은 "정확히 며칠 뒤 회복", 방정식은 "매일 일정 비율 회복"이라 곡선이 완전히 같지는 않음 → 추세·정점 시점이 비슷한지만 본다.
 4. **한계 명시**: 연령, 잠복기, 백신(**넣지 않기로 확정**), 사람마다 다른 회복·확진 기간, 격리 해제 등은 단순화했다고 보고서에 명시.
+   - **병상 판단은 I 기준**: 감염된 채 격리된 사람은 Q로 세어 I에서 빠진다. 그래서 격리를 켜면 `peak_infected`·`overload`·`overload_days`가 실제 아픈 사람 수보다 작게 나온다.
+   - **몬테카를로는 네트워크 하나로 반복**: 반복마다 바뀌는 것은 초기 감염자와 감염·사망 판정뿐이다. 네트워크 구조의 차이는 seed를 바꿔 확인한다.
+   - **확진률 100%**: 모든 감염자가 `confirm_delay`일째에 확진되므로 격리 효과가 매우 강하게 나온다(예: 총 감염 172명 → 7명).
 
 ---
 
@@ -204,9 +207,9 @@ epidemic-sim/
 - `network.py` [A]: `make_random_network`, `add_superspreaders`, `make_network(population, n_superspreaders, seed)`, (선택) `make_complete_network`
 - `simulation.py` [A]: `simulate`, `record_day`, `spread_step`, `progress_step`, `is_infected_q`, `has_infected_q`(감염된 Q 확인)
 - `tracing.py` [B]: `trace_contacts`, `quarantine_step`, (선택) `infection_generations`
-- `monte_carlo.py` [B]: `run_monte_carlo(graph, params, n_runs, seed)` → `{"mean","min","max","runs"}`, `align_lengths`, `compare_conditions(graph, base_params, conditions, n_runs, seed)`
-- `analysis.py` [B]: `summarize(counts, population, beds)` → `{"peak_day","peak_infected","attack_rate","deaths","duration","overload"}`, `overload_days`, `compare_summary`
-- `plot_curves.py` [A]: `plot_sird`, `plot_compare`, `save_figure`, (선택) `plot_counts_until`, (선택) `plot_with_theory`
+- `monte_carlo.py` [B]: `run_monte_carlo(graph, params, n_runs, seed)` → `{"mean","min","max","runs"}`, `align_lengths`, (선택, 지금은 없음) `compare_conditions(graph, base_params, conditions, n_runs, seed)`
+- `analysis.py` [B]: `summarize(counts, population, beds)` → `{"peak_day","peak_infected","attack_rate","deaths","duration","overload"}`, `overload_days`, (선택, 지금은 없음) `compare_summary`
+- `plot_curves.py` [A]: `plot_sird`, `save_figure`, (선택, 지금은 없음) `plot_compare`, (선택) `plot_counts_until`, (선택) `plot_with_theory`
 - `plot_network.py` [B]: `compute_layout`, `draw_day`
 - `theory.py` [A, 선택]: `solve_sir_euler`
 - `app.py`: `draw_sidebar`, `draw_curves` [A] / `draw_summary`, `draw_network_tab`, `draw_quarantine_compare` [B] / `main` [공통]
@@ -271,7 +274,7 @@ def simulate(graph, beta, recovery_days, fatality, initial_infected,
 
 **3단계: 통합**
 - [ ] `simulate()`에서 격리 단계 켜고 함께 디버깅
-- [ ] `tests/test_basic.py`: seed 재현성, 임계값 조건 테스트
+- [x] `tests/test_basic.py`: seed 재현성, 임계값 조건 테스트 (6개 모두 통과)
 
 **4단계: 결과물**
 - [ ] `experiments.ipynb`: 활용 실험 모아서 실행, 그림을 `results/`에 저장
