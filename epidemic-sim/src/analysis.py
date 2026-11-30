@@ -23,31 +23,36 @@ def summarize(counts, population, beds=None):
       "overload": 병상 초과 여부 (beds가 None이면 None),
     }
     """
-    # TODO [B] 정점: counts[I]에서 최댓값과 그 날짜
-    # TODO [B] 누적 감염률: 마지막 날의 (R + D) / population
-    #          ※ 감염된 채 격리된 사람(Q)도 회복 기간이 지나면 R/D가 되므로, 마지막 날의 R + D가
-    #            곧 "감염된 적 있는 모든 사람"이다. (격리를 켜도 끄도 같은 기준으로 비교 가능)
-    #            (참고: simulate() 결과의 len(infected_by)도 같은 값이 된다)
-    # TODO [B] 병상 초과: peak_infected > beds
-    pass
+    result={
+      "peak_day": 0,
+      "peak_infected": 0,
+      "attack_rate": 0,
+      "deaths": 0,
+      "duration": 0,
+      "overload": None,
+    }
 
+    result["peak_infected"]=max(counts[I])
+    result["peak_day"]=counts[I].index(result["peak_infected"])
+
+    result["attack_rate"]=(counts[R][-1]+counts[D][-1])/population
+    result["deaths"]=counts[D][-1]
+    result["duration"]=len(counts[I])-1
+
+    if beds==None:
+        result["overload"]=None
+    else:    
+        result["overload"]=result["peak_infected"] > beds
+
+    return result
 
 # ------------------------------------------------------------
 # [B] 의료 과부하 일수
 # ------------------------------------------------------------
 def overload_days(counts, beds):
     """감염자 수가 병상 수를 넘은 날이 며칠인지 센다. (A의 의료 자원 계획에서도 사용)"""
-    # TODO [B]
-    pass
-
-
-# ------------------------------------------------------------
-# [B] 조건별 비교 표
-# ------------------------------------------------------------
-def compare_summary(results, population, beds=None):
-    """
-    compare_conditions() 결과를 받아 조건마다 summarize()를 적용한다.
-    반환: {조건 이름: summarize() 결과}  (보고서 표·화면용)
-    """
-    # TODO [B] 조건마다 results[조건]["mean"]으로 summarize() 호출
-    pass
+    days=0
+    for i in counts[I]:
+        if i>beds:
+            days+=1
+    return days
