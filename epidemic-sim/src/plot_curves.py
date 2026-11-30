@@ -1,9 +1,3 @@
-# ============================================================
-# plot_curves.py — S·I·R·D 곡선 그래프                 담당: [A]
-# ============================================================
-# 모든 그림 함수는 matplotlib의 fig를 돌려준다.
-#   → app.py에서는 st.pyplot(fig), 보고서용은 save_figure(fig, 파일명)
-
 import os
 
 import matplotlib.pyplot as plt
@@ -19,27 +13,29 @@ def plot_sird(mc_result, beds=None, title=""):
     run_monte_carlo() 결과로 날짜별 상태별 평균 곡선을 그린다.
     반환: fig
     """
-    # TODO [A] 상태마다 mc_result["mean"] 곡선 그리기 (색은 STATE_COLORS)
-    # TODO [A] mc_result["min"]~["max"] 범위를 옅은 색으로 칠하기 (fill_between)
-    # TODO [A] beds가 있으면 가로 점선으로 표시
-    pass
+    fig, ax = plt.subplots(figsize=(8, 4))      # 그림판 하나 만들기
+    days = range(len(mc_result["mean"][I]))     # x축: 0일 ~ 마지막 날
+
+    for s in STATES:
+        # 1. 평균 곡선 (진한 선)
+        ax.plot(days, mc_result["mean"][s], color=STATE_COLORS[s], label=s)
+        # 2. 최소~최대 범위 (옅은 띠)
+        ax.fill_between(days, mc_result["min"][s], mc_result["max"][s],
+                        color=STATE_COLORS[s], alpha=0.2)
+
+    # 3. 병상 수 가로 점선
+    if beds is not None:
+        ax.axhline(beds, color="orange", linestyle="--", label="beds")
+
+    # 4. 디자인
+    ax.set_xlabel("day"); ax.set_ylabel("people"); ax.set_title(title)
+    ax.legend()
+    return fig
+
 
 
 # ------------------------------------------------------------
-# [A] 조건별 비교 그래프
-# ------------------------------------------------------------
-def plot_compare(results, state=I, beds=None, title=""):
-    """
-    compare_conditions() 결과에서 한 상태(기본: 감염자)의 곡선을 조건별로 겹쳐 그린다.
-    감염병 특성별 비교, 격리 전후 비교에 같이 사용.
-    반환: fig
-    """
-    # TODO [A] 조건 이름을 범례(legend)로 표시
-    pass
-
-
-# ------------------------------------------------------------
-# [A, 선택] 날짜까지만 그린 곡선 — 재생 화면에서 노드 그림과 함께 움직이는 용도
+# [A] 날짜까지만 그린 곡선 — 재생 화면에서 노드 그림과 함께 움직이는 용도
 # ------------------------------------------------------------
 def plot_counts_until(counts, day):
     """
@@ -47,24 +43,33 @@ def plot_counts_until(counts, day):
     (app.py의 재생 버튼에서 하루씩 다시 불러, 곡선이 그려지는 모습을 보여 준다)
     반환: fig
     """
-    # TODO [A, 선택] 상태마다 counts[상태][:day + 1] 그리기 (색은 STATE_COLORS)
-    # TODO [A, 선택] x축 범위는 전체 날짜로 고정 (재생 중에 축이 계속 바뀌지 않게)
-    pass
+    fig, ax = plt.subplots(figsize=(6, 4))
+    total_days = len(counts[I])                  # 전체 날짜 수 (축 고정용)
+    days = range(day + 1)                        # 0일 ~ day일
+
+    for s in STATES:
+        ax.plot(days, counts[s][:day + 1], color=STATE_COLORS[s], label=s)
+
+    # 축을 전체 기간, 전체 인원으로 고정 -> 재생 중에 그래프 틀이 흔들리지 않음
+    population = sum(counts[s][0] for s in STATES)
+    ax.set_xlim(0, total_days - 1)
+    ax.set_ylim(0, population)
+
+    ax.set_xlabel("day"); ax.set_ylabel("people"); ax.set_title(f"day {day}")
+    ax.legend(loc="upper right")
+    return fig
 
 
 # ------------------------------------------------------------
-# [A] 그림 저장 (B도 같이 사용 가능)
+# [A] 그림 저장 (그냥 나중에 발표자료로 쓰기 위해)
 # ------------------------------------------------------------
 def save_figure(fig, filename):
     """fig를 results/filename 으로 저장한다."""
-    # TODO [A] RESULTS_DIR 폴더에 저장 (폴더가 없으면 만들기)
-    pass
+    # 프로젝트 폴더(epidemic-sim) 기준의 results 폴더 경로
+    project_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    folder = os.path.join(project_dir, RESULTS_DIR)
+
+    os.makedirs(folder, exist_ok=True)               # 폴더가 없으면 만들기
+    fig.savefig(os.path.join(folder, filename), dpi=150, bbox_inches="tight")
 
 
-# ------------------------------------------------------------
-# [A, 선택] 이론 곡선 겹쳐 그리기 — 시간이 남으면
-# ------------------------------------------------------------
-def plot_with_theory(mc_result, theory_result, title=""):
-    """시뮬레이션 평균 곡선 위에 theory.py의 곡선을 점선으로 겹쳐 그린다. 반환: fig"""
-    # TODO [A, 선택]
-    pass

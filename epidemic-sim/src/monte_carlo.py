@@ -65,20 +65,3 @@ def align_lengths(counts_list):
         result.append(new_c)
     return result
 
-
-# ------------------------------------------------------------
-# [B] 조건별 비교
-# ------------------------------------------------------------
-def compare_conditions(graph, base_params, conditions, n_runs, seed=None):
-    """
-    여러 조건을 한 번에 실행해 결과를 조건 이름별로 묶는다.
-    conditions 예:
-      {"격리 없음": {"quarantine": False},
-       "1단계":    {"quarantine": True, "trace_depth": 1},
-       "2단계":    {"quarantine": True, "trace_depth": 2}}
-    반환: {조건 이름: run_monte_carlo() 결과}
-    ※ A의 "감염병 특성별 비교"에서도 이 함수를 같이 쓴다.
-    """
-    # TODO [B] base_params를 copy.deepcopy로 복사하고, 조건별로 바뀌는 값만 덮어쓰기
-    # TODO [B] 모든 조건에 같은 seed를 줘서 공정하게 비교
-    pass

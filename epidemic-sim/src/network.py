@@ -1,12 +1,3 @@
-# ============================================================
-# network.py — 접촉 네트워크(그래프) 생성             담당: [A]
-# ============================================================
-# 노드 = 사람, 간선 = 서로 접촉하는 관계
-# 네트워크는 한 종류만 쓴다: 무작위형 + 슈퍼전파자 몇 명
-#   - 대부분의 사람은 친구 수가 AVG_DEGREE 근처로 비슷하다.
-#   - 슈퍼전파자로 뽑힌 몇 명만 친구가 SUPERSPREADER_FRIENDS 명으로 아주 많다.
-# 네트워크는 시뮬레이션 전에 한 번 만들고, 시뮬레이션 중에는 사람이 늘거나 줄지 않는다.
-
 import random
 
 import networkx as nx
@@ -72,7 +63,7 @@ def make_network(population, n_superspreaders, seed=None):
     n_superspreaders가 0이면 순수 무작위형이다.
     반환: networkx 그래프
     """
-    # TODO [A] make_random_network() → add_superspreaders()
+
     graph = make_random_network(population, AVG_DEGREE, seed)
     add_superspreaders(graph, n_superspreaders, SUPERSPREADER_FRIENDS, seed)
     return graph

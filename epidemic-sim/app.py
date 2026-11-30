@@ -27,11 +27,38 @@ def draw_sidebar():
     사용자 입력을 받아 params 딕셔너리로 돌려준다.
     반환: DEFAULT_PARAMS와 같은 키를 가진 딕셔너리
     """
-    # TODO [A] st.sidebar 슬라이더: 인구 수, 슈퍼전파자 수, 전염률, 회복 기간, 치사율,
-    #          초기 감염자 수, 반복 횟수, 병상 수, 격리 on/off, 추적 깊이, 확진까지 일수
-    # TODO [A] 시나리오 프리셋 선택 (PRESETS 사용)
-    # TODO [A] seed 입력칸
-    pass
+    sb = st.sidebar
+
+    # --- 프리셋: 고르면 그 값이 아래 슬라이더의 시작값이 된다 ---
+    sb.header("시나리오")
+    name = sb.selectbox("감염병 프리셋", ["직접 설정"] + list(PRESETS.keys()))
+    base = dict(DEFAULT_PARAMS)              # 원본을 바꾸지 않도록 복사
+    if name != "직접 설정":
+        base.update(PRESETS[name])           # 프리셋 값으로 덮어쓰기
+
+    params = dict(base)
+
+    sb.header("네트워크")
+    params["population"] = sb.slider("인구 수", 20, 500, base["population"], step=10)
+    params["n_superspreaders"] = sb.slider("슈퍼전파자 수", 0, 10, base["n_superspreaders"])
+
+    sb.header("감염병 특성")
+    params["beta"] = sb.slider("전염률 (접촉 1번당 하루 감염 확률)", 0.0, 0.5, float(base["beta"]), step=0.01)
+    params["recovery_days"] = sb.slider("회복 기간 (일)", 1, 21, base["recovery_days"])
+    params["fatality"] = sb.slider("치사율", 0.0, 1.0, float(base["fatality"]), step=0.001, format="%.3f")
+    params["initial_infected"] = sb.slider("초기 감염자 수", 1, 20, base["initial_infected"])
+
+    sb.header("방역")
+    params["quarantine"] = sb.checkbox("격리 켜기", value=base["quarantine"])
+    params["trace_depth"] = sb.radio("추적 깊이", [1, 2], index=base["trace_depth"] - 1, horizontal=True)
+    params["confirm_delay"] = sb.slider("감염 후 확진까지 (일)", 1, 10, base["confirm_delay"])
+
+    sb.header("실행 설정")
+    params["n_runs"] = sb.slider("반복 횟수", 1, 30, base["n_runs"])
+    params["beds"] = sb.slider("병상 수", 0, 200, base["beds"], step=5)
+    params["seed"] = sb.number_input("seed", value=base["seed"], step=1)
+
+    return params
 
 
 # ------------------------------------------------------------
@@ -39,7 +66,9 @@ def draw_sidebar():
 # ------------------------------------------------------------
 def draw_curves(mc_result, beds):
     """몬테카를로 결과로 S·I·R·D 곡선을 보여 준다."""
-    # TODO [A] plot_sird()로 그림 만들어 st.pyplot()으로 표시
+    fig = plot_sird(mc_result, beds=beds)
+    st.pyplot(fig)
+    plt.close(fig)
     pass
 
 

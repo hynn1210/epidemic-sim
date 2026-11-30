@@ -69,11 +69,18 @@ SIM_KEYS = ["beta", "recovery_days", "fatality", "initial_infected",
 
 
 # ------------------------------------------------------------
-# [A] 시나리오 프리셋 (감염병 특성별 비교에 사용)
+# [A] 시나리오 프리셋
 # ------------------------------------------------------------
-# TODO [A] 프리셋 채우기. 키 이름은 DEFAULT_PARAMS와 같게, 바뀌는 값만 적는다.
-#   예: "독감형"(고전염·저치사), "고치사형"(저전염·고치사)
-PRESETS = {} # 코로나, A형 독감, B형 독감, 에볼라, 페스트, 감기, 천연두 
+
+PRESETS = {
+    "코로나":   {"beta": 0.08, "recovery_days": 10, "fatality": 0.004},
+    "A형 독감": {"beta": 0.12, "recovery_days": 5,  "fatality": 0.002},
+    "B형 독감": {"beta": 0.08, "recovery_days": 5,  "fatality": 0.001},
+    "감기":     {"beta": 0.15, "recovery_days": 3,  "fatality": 0.0},
+    "에볼라":   {"beta": 0.05, "recovery_days": 11, "fatality": 0.4},
+    "페스트":   {"beta": 0.07, "recovery_days": 6,  "fatality": 0.5},
+    "천연두":   {"beta": 0.05, "recovery_days": 21, "fatality": 0.3},
+}
 
 
 # ------------------------------------------------------------
