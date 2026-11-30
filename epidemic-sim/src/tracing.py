@@ -26,8 +26,24 @@ def trace_contacts(graph, confirmed_nodes, depth):
     # TODO [B] 꺼낸 사람의 깊이가 depth보다 작을 때만 이웃을 큐에 추가
     # TODO [B] 이미 방문한 사람은 다시 넣지 않기 (visited 집합)
     # TODO [B] 확진자 본인 포함 여부는 아래 quarantine_step과 맞추기
-    pass
-
+    results=[]
+    # for i in confirmed_nodes:
+    visited=confirmed_nodes.copy()
+    queue=deque([])
+    for i in confirmed_nodes:
+        queue.append((i,0))
+    while queue:
+        for k in range(len(queue)):
+            now=queue.popleft()
+            if now[1]>=depth:
+                continue
+            not_visited_neighbors=[j for j in list(graph.neighbors(now[0])) if j not in visited]
+            queue.extend((j,now[1]+1) for j in not_visited_neighbors)
+            visited.extend(j for j in not_visited_neighbors)
+    results.extend(visited)
+    results=set(results)
+    return results
+    
 
 # ------------------------------------------------------------
 # [B] 확진 판단 + 격리: → Q  (simulation.py에서 매일 호출)
@@ -42,14 +58,29 @@ def quarantine_step(graph, states, infected_day, day, confirm_delay, trace_depth
        states / infected_day / day 의 의미는 simulation.py 맨 위 주석과 같다.
     """
     # TODO [B] 확진자 찾기: I이면서 (day - infected_day[사람]) == confirm_delay 인 사람
+    q_list=[]
+    confirm_list=[]
+    for i in states:
+        if states[i]==I and day-infected_day[i]>=confirm_delay:
+            confirm_list.append(i)
+            states[i]=Q
+            q_list.append(i)
     # TODO [B] 확진자가 없으면 바로 빈 목록 반환 (추적 BFS를 부르지 않음)
+    if confirm_list==[]:
+        return []
     # TODO [B] trace_contacts(graph, 확진자들, trace_depth) 호출
+    contact_list=trace_contacts(graph,confirm_list,trace_depth)
     # TODO [B] 찾은 사람 중 S 또는 I인 사람을 Q로 전환 (R, D, 이미 Q인 사람은 그대로)
     #          접촉자는 실제 감염 여부를 따지지 않고 일단 격리한다
     #          격리는 해제하지 않는다. (감염된 Q의 회복·사망은 simulation.py의 progress_step이 처리하므로
     #          여기서는 신경 쓰지 않아도 된다)
+    for i in contact_list:
+        if states[i]==S or states[i]==I:
+            states[i]=Q
+            q_list.append(i)
     # TODO [B] 확진자 본인도 Q로 바꾸기 (추천: 감염된 Q도 R/D가 되므로 문제없고, 확진 뒤 전파를 막을 수 있음)
-    pass
+        # SEOJUN 반복문 또 쓰기 비효율적이라서 위에 씀
+    return q_list
 
 
 # ------------------------------------------------------------

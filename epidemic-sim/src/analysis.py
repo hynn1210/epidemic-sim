@@ -72,4 +72,5 @@ def compare_summary(results, population, beds=None):
     반환: {조건 이름: summarize() 결과}  (보고서 표·화면용)
     """
     # TODO [B] 조건마다 results[조건]["mean"]으로 summarize() 호출
-    
+#    for i in results:
+#        summarize(results[i]['mean'],)
